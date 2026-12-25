@@ -1,79 +1,79 @@
-# Iso Soda 等距像素笔记
+# Iso Soda Isometric Pixel Notes
 
-这是一份等距像素画的参考笔记：先在一张平面上把物体画好，再用 2:1 的对角错位把正面、侧面和顶面折起来。整套规则只在屏幕像素上做简单的平移，不需要真正的 3D 投影。
+These notes describe a reference method for isometric pixel art: draw the object flat first, then fold the front, side and top into place with a 2:1 diagonal shift. Every rule is a simple column offset at screen-pixel resolution; no real 3D projection is needed.
 
-## 要学什么
+## What to study
 
-- 先平面后立体。招牌、货架、按钮先按正面画清楚，深度只留一条侧面，不要一开始就画透视图。
-- 斜边是 2:1 而不是 45°：横向走 2 像素，纵向只走 1 像素。正面往右下斜，侧面往右上斜。
-- 斜切在屏幕像素粒度上完成。每一列像素只移动 1 像素，边缘会得到细密的 2:1 阶梯。
-- 三个面用同一个光源。顶面最亮、正面中间、侧面最暗；外圈用一圈深色描边把轮廓收紧。
-- 地面和投影负责落地。木地板的斜线也遵循 2:1，右下方投一块斜向阴影，物体就不会飘着。
+- Flat first, volume later. Draw the sign, shelves and buttons clearly from the front and reserve just one side strip for depth instead of sketching in perspective from the start.
+- Diagonals are 2:1, not 45°. Travel 2 pixels sideways for every 1 pixel vertically. The front slopes down to the right; the side slopes up to the right.
+- Shear at screen-pixel granularity. Moving each screen column by 1 pixel produces the fine 2:1 staircase seen in classic pixel art.
+- Shade all three faces from one light source. The top is lightest, the front sits between, the side is darkest. A dark outer outline tightens the silhouette.
+- Ground and shadow anchor the object. The floor grid follows the same 2:1 diagonals, and a cast shadow falls to the lower right.
 
-## 2:1 几何
+## 2:1 geometry
 
-参数都在 `src/generate.py` 顶部：
+All parameters live at the top of `src/generate.py`:
 
-| 名称 | 值 | 含义 |
+| Name | Value | Meaning |
 | --- | --- | --- |
-| `W × H` | 22 × 28 | 正面平面图的像素尺寸 |
-| `D` | 10 | 侧面和顶面的深度 |
-| `S` | 14 | 每个美术像素放大的屏幕像素数 |
-| `t` | 0 → 1 | 错开进度，0 是平面图，1 是完成态 |
+| `W × H` | 22 × 28 | Pixel size of the flat front drawing |
+| `D` | 10 | Depth of the side and top faces |
+| `S` | 14 | Screen pixels per art pixel |
+| `t` | 0 → 1 | Shear progress: 0 is flat, 1 is the finished volume |
 
-正面每一列 `x`、侧面每一列 `z` 和顶面每一格 `(x, z)` 按下面的方式位移，其中 `y` 是平面图里的原始纵坐标：
+For a front column `x`, a side column `z` and a top cell `(x, z)`, the offsets from the flat drawing are:
 
 ```text
-正面：x' = x                 y' = y + t · x / 2
-侧面：x' = W - 1 + z         y' = y + t · ((W - 1) / 2 - z / 2)
-顶面：x' = x + z             y' = t · (x - z) / 2
+Front: x' = x                 y' = y + t · x / 2
+Side:  x' = W - 1 + z         y' = y + t · ((W - 1) / 2 - z / 2)
+Top:   x' = x + z             y' = t · (x - z) / 2
 ```
 
-把它们拆开看就三件事：
+Read separately, the shear does three things:
 
-1. **正面往下错开。** 最右一列比最左一列低 `t · W / 2` 个屏幕像素。
-2. **侧面往上折起。** 它锚在正面右边缘，越往右越高，正好和正面形成相反的两条 2:1 斜线。
-3. **顶面展开。** 在 `t = 1` 时，顶面的前边缘和正面顶边重合，右后角和侧面的顶边重合，三个面在边界上严丝合缝。
+1. **The front drops to the right.** Its rightmost column sits `t · W / 2` screen pixels lower than its leftmost column.
+2. **The side folds upward.** Anchored to the right edge of the front, it rises as it goes right, forming the opposite 2:1 diagonal.
+3. **The top unfolds.** At `t = 1`, the front edge of the top meets the top edge of the front, and its back corner meets the top edge of the side. The three faces share exact boundaries.
 
-在屏幕像素粒度上做斜切，每一列的位移是 1 像素；不要先把整张图缩到 22 × 28，再按「美术像素」整列移动，那样会得到粗大的台阶，文字和细节也会被扯断。
+Do the shear at screen-pixel resolution, shifting each column by 1 pixel. Downscaling the art to 22 × 28 first and moving whole "art pixel" columns gives coarse steps and tears the text and details apart.
 
-## 分面与明暗
+## Faces and shading
 
-光从左上照：
+Light comes from the upper left:
 
-| 面 | 主色 | 亮部 / 暗部 | 说明 |
+| Face | Base | Highlight / shade | Notes |
 | --- | --- | --- | --- |
-| 顶面 | `#e87588` | 内嵌 `#c43c56`、高光 `#fff7ea` | 最亮，用浅粉红和一条高光带 |
-| 正面 | `#c43c56` | 左缘 `#e87588`、底边 `#581a2c` | 主体，放招牌、货架、操控列 |
-| 侧面 | `#8e2740` | 面板凹槽 `#581a2c`、顶边 `#e87588` | 最暗，只留几条百叶槽和面板线 |
-| 描边 | `#17111a` | — | 沿整个轮廓外侧扩 4 像素 |
+| Top | `#e87588` | Inset `#c43c56`, highlight `#fff7ea` | Lightest face, a light pink field with one highlight bar |
+| Front | `#c43c56` | Left edge `#e87588`, bottom edge `#581a2c` | Main face: sign, shelves and control column |
+| Side | `#8e2740` | Recessed panel `#581a2c`, top edge `#e87588` | Darkest face, just louver slots and a panel line |
+| Outline | `#17111a` | — | Dilate 4 screen pixels around the whole silhouette |
 
-侧面和正面交界处用最深的红做一条竖向接缝，顶面和正面的交界不用额外画黑线，颜色本身就能分开。
+A dark red seam marks the boundary between front and side. The top and front separate by colour alone and need no extra black line.
 
-## 调色板
+## Palette
 
-| 用途 | 色值 |
+| Use | Colours |
 | --- | --- |
-| 机身红 | `#c43c56` `#e87588` `#8e2740` `#581a2c` |
-| 奶油招牌 | `#f4e8d6` `#cdb5a1` |
-| 深色玻璃 / 描边 / 取物口 | `#241a2b` `#3e2e4a` `#1c1420` `#17111a` |
-| 饮料与按钮 | `#f5c04c` `#f08a35` `#4d9bf0` `#8fd6ff` `#9a6fe0` `#f58aa8` `#58bd68` `#9ae59a` |
-| 金属件 / 屏幕 | `#b9b2bf` `#716a7c` `#7fe0de` |
-| 地板与投影 | `#c18e5c` `#b07c4d` `#98653a` |
+| Machine reds | `#c43c56` `#e87588` `#8e2740` `#581a2c` |
+| Cream sign | `#f4e8d6` `#cdb5a1` |
+| Dark glass / outline / pickup slot | `#241a2b` `#3e2e4a` `#1c1420` `#17111a` |
+| Cans and buttons | `#f5c04c` `#f08a35` `#4d9bf0` `#8fd6ff` `#9a6fe0` `#f58aa8` `#58bd68` `#9ae59a` |
+| Metal parts / screen | `#b9b2bf` `#716a7c` `#7fe0de` |
+| Floor and shadow | `#c18e5c` `#b07c4d` `#98653a` |
 
-## 容易踩的坑
+## Common pitfalls
 
-- **对了，但看起来像麻花。** 最早在 22 × 28 的美术像素上直接错开，SODA 的字和货架全变成大台阶。改成在 14 倍放大后的屏幕像素上逐列错开，才有视频里那种平滑的 2:1 斜边。
-- **顶面有洞或锯齿。** 用整数取整的散射映射在斜切后会漏像素；正向渲染时按目标像素反算源坐标（或者直接套仿射矩阵），顶面才是实心的。
-- **三个面在中间态露缝。** 按 `t` 分别对三个面做连续变换，正面、侧面和顶面使用同一套边界公式，`t = 1` 时它们才能无缝拼合。顶面从 `t ≥ 0.12` 才开始出现，避免退化成一个点。
-- **描边跟着斜切会变形。** 外描边在合成完三个面之后按最终轮廓统一扩边，不要提前画在某个面上。
-- **地板斜线不对。** 用 `2y ± x` 的等值线画菱形格，斜率自然就是 ±1/2，和物体的 2:1 斜边平行。
+- **It shears, but looks chewed up.** Our first pass shifted whole columns of the 22 × 28 art grid, and the SODA lettering and shelf rows turned into giant steps. Shifting columns after scaling the faces up to screen resolution gives the smooth 2:1 edges from the reference clip.
+- **Holes or jagged edges on the top face.** Scatter-mapping integer coordinates leaves missing pixels after a diagonal shear. Sample the source from each destination pixel in reverse, or apply an affine transform, and the top stays solid.
+- **Seams open during the in-between frames.** Drive all three faces from the same `t` and the same boundary formulas so they meet exactly at `t = 1`. The top face only appears once `t ≥ 0.12`, when it has enough area to be visible.
+- **The outline distorts when sheared.** Add the outer outline after compositing all faces by dilating the finished silhouette; never paint it onto a single face beforehand.
+- **Floor lines point the wrong way.** Draw the diamond grid with level sets of `2y ± x`; the slopes are automatically ±1/2 and match the 2:1 edges.
 
-## 上手清单
+## Checklist
 
-1. 定一个正面矩形，右侧加一条深度侧面。
-2. 正面往下错开 `x / 2`，侧面往上折 `z / 2`，顶面按 `x - z` 展开。
-3. 顶面最亮、正面居中、侧面最暗，交界留 1 像素接缝。
-4. 合成后统一加外描边。
-5. 铺 2:1 菱形地板，在右下投一块斜向阴影。
-6. 拖动 `t` 从 0 到 1 检查中间态有没有露缝或断字。
+1. Define a flat front rectangle and add a depth strip on its right.
+2. Shift the front down by `x / 2`, fold the side up by `z / 2`, and unfold the top with `x - z`.
+3. Shade the top lightest, the front in the middle and the side darkest; leave a 1-pixel seam between faces.
+4. Composite the faces, then add one outer outline around the silhouette.
+5. Lay a 2:1 diamond floor and cast a diagonal shadow to the lower right.
+6. Scrub `t` from 0 to 1 and check the in-between states for seams or broken lettering.

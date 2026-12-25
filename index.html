@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Iso Soda — 等距像素研究</title>
-<meta name="description" content="先画一张平面像素图，再按 2:1 像素比例沿对角线错开，得到等距像素画。拖动滑块看全过程。">
+<title>Iso Soda — Isometric Pixel Study</title>
+<meta name="description" content="Draw a flat pixel sprite, shift it diagonally at a 2:1 pixel ratio, and get isometric pixel art. Drag the slider to watch the whole fold.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%2317121d'/%3E%3Crect x='1' y='3' width='6' height='4' fill='%23c43c56'/%3E%3Crect x='2' y='1' width='4' height='2' fill='%23e87588'/%3E%3Crect x='2' y='4' width='2' height='1' fill='%237fe0de'/%3E%3Crect x='5' y='4' width='1' height='2' fill='%23f5c04c'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -118,7 +118,9 @@
   @media (max-width: 640px) {
     .wrap { width: min(1120px, 100% - 28px); }
     header.site { padding: 18px 0; }
+    .brand { white-space: nowrap; }
     nav.site { gap: 14px; }
+    nav.site a:nth-child(-n+2) { display: none; }
     .hero { padding-top: 8px; }
     .steps { grid-template-columns: 1fr; }
     .steps article b { margin-bottom: 16px; }
@@ -135,9 +137,9 @@
 <header class="site">
   <div class="wrap">
     <div class="brand"><span class="cube" aria-hidden="true"></span>ISO SODA</div>
-    <nav class="site" aria-label="页面导航">
-      <a href="#steps">三步</a>
-      <a href="#how">原理</a>
+    <nav class="site" aria-label="Page navigation">
+      <a href="#steps">Three steps</a>
+      <a href="#how">How it works</a>
       <a href="./STYLE.md">STYLE.md</a>
       <a href="https://github.com/4fuu/style-ref-iso-pixel">GitHub</a>
     </nav>
@@ -149,28 +151,28 @@
     <div class="wrap hero-grid">
       <div class="stage-card">
         <div class="stage-frame">
-          <canvas id="view" width="500" height="620" role="img" aria-label="一台像素汽水贩卖机，随滑块从平面图按 2:1 错开成等距立体图"></canvas>
+          <canvas id="view" width="500" height="620" role="img" aria-label="A pixel soda vending machine folding from a flat drawing into isometric pixel art as the slider moves"></canvas>
         </div>
-        <div class="stage-hint"><span>22 × 28 平面像素 · 深度 10</span><span>2:1 ISOMETRIC</span></div>
+        <div class="stage-hint"><span>22 × 28 flat pixel · depth 10</span><span>2:1 ISOMETRIC</span></div>
       </div>
 
       <div class="hero-copy">
         <p class="eyebrow">Style-ref · Pixel study</p>
         <h1 id="title">Iso <span>Soda</span></h1>
-        <p class="lede">先画一张平面的像素图，再把图像按 2:1 像素比例沿对角线错开。正面往下、侧面向右上折起，顶面从一条线展开，平面就立体了。</p>
-        <ul class="chips" aria-label="作品信息">
-          <li>22 × 28 平面像素</li>
-          <li>每 2 像素错开 1 像素</li>
-          <li>原创建模</li>
+        <p class="lede">Draw a flat pixel sprite first, then shift it diagonally at a 2:1 pixel ratio. The front slopes down, the side folds up to the right, and the top unfolds from a single line. The flat drawing becomes 3D.</p>
+        <ul class="chips" aria-label="About this study">
+          <li>22 × 28 flat pixel</li>
+          <li>1 step per 2 pixels</li>
+          <li>Original sprite</li>
         </ul>
 
-        <div class="controls" aria-label="错开进度控制">
-          <div class="readout"><strong id="stageName">平面图</strong><span id="percent">0%</span></div>
-          <input id="slider" class="range" type="range" min="0" max="1000" value="0" step="1" aria-label="2:1 错开进度">
-          <div class="ticks" aria-hidden="true"><span>平面</span><span>2:1 错开</span><span>等距</span></div>
+        <div class="controls" aria-label="Shear progress control">
+          <div class="readout"><strong id="stageName">Flat drawing</strong><span id="percent">0%</span></div>
+          <input id="slider" class="range" type="range" min="0" max="1000" value="0" step="1" aria-label="2:1 shear progress">
+          <div class="ticks" aria-hidden="true"><span>Flat</span><span>2:1 shear</span><span>Isometric</span></div>
           <div class="btns">
-            <button id="play" class="primary" type="button">播放折叠</button>
-            <button id="reset" class="ghost" type="button">回到平面</button>
+            <button id="play" class="primary" type="button">Play fold</button>
+            <button id="reset" class="ghost" type="button">Back to flat</button>
           </div>
         </div>
       </div>
@@ -182,24 +184,24 @@
   <section id="steps">
     <div class="wrap">
       <div class="section-head">
-        <h2>三步折叠</h2>
+        <h2>Three steps</h2>
         <p>Flat → 2:1 shear → isometric</p>
       </div>
       <div class="steps">
         <article>
           <b>01</b>
-          <h3>先画平面图</h3>
-          <p>正面画一块 22 × 28 的矩形：招牌、货架、取物口都在同一平面上；右侧留出 10 像素宽的暗面。</p>
+          <h3>Draw the flat sprite</h3>
+          <p>Draw a 22 × 28 rectangle from the front: sign, shelves and pickup slot share one plane, with a 10-pixel dark side strip on the right.</p>
         </article>
         <article>
           <b>02</b>
-          <h3>按 2:1 错开</h3>
-          <p>每向右 2 像素，正面下移 1 像素，侧面反而上移 1 像素。两条斜线方向相反，正好围出等距的夹角。</p>
+          <h3>Shear at 2:1</h3>
+          <p>Every 2 pixels to the right, the front drops 1 pixel while the side rises 1 pixel. The opposite diagonals open the isometric angle.</p>
         </article>
         <article>
           <b>03</b>
-          <h3>补全立体感</h3>
-          <p>顶面从顶边抬起来，正面、侧面、顶面分好明暗；再加一圈描边、木地板和右下投影。</p>
+          <h3>Finish the volume</h3>
+          <p>Lift the top face off the top edge, shade the three faces separately, then add an outline, a wood floor and a cast shadow.</p>
         </article>
       </div>
     </div>
@@ -207,11 +209,11 @@
 
   <section id="how">
     <div class="wrap note-grid">
-      <h2>为什么是 2:1</h2>
+      <h2>Why 2:1</h2>
       <div class="note-copy">
-        <p>等距像素画的斜边不是 45°，而是横向 2 像素、纵向 1 像素。正面的每一列按 <span class="formula">y += x / 2</span> 下移，侧面的每一列按反方向折上去，顶面则同时接受两个方向的斜切。</p>
-        <p>有一个细节很容易踩坑：斜切要在屏幕像素粒度上做。如果先按大颗粒的“美术像素”上移整列，文字和货架会被扯成大台阶，还会漏出像素洞。逐屏幕像素错开 1 像素，边缘才会是平滑细密的 2:1 阶梯。</p>
-        <p class="fine">完整配色、参数和上手清单见 <a href="./STYLE.md">STYLE.md</a>。原视频技巧来自抖音<a href="https://v.douyin.com/7k7UQFSLses/">「若是叶睦降临」的老像素画技巧</a>，本页的贩卖机、代码与媒体均为原创。</p>
+        <p>Isometric pixel art does not use 45° diagonals: it runs 2 pixels across for every 1 pixel down. Each column of the front shifts by <span class="formula">y += x / 2</span>, the side folds back in the opposite direction, and the top receives both shears.</p>
+        <p>One detail is easy to miss: do the shear at screen-pixel granularity. Moving whole columns of chunky art pixels gives coarse steps and tears the lettering and shelves apart; shifting one screen pixel at a time keeps the edges as a fine 2:1 staircase.</p>
+        <p class="fine">Full palette, parameters and checklist are in <a href="./STYLE.md">STYLE.md</a>. The old trick comes from <a href="https://v.douyin.com/7k7UQFSLses/">若是叶睦降临 on Douyin</a>; the vending machine, code and media here are original.</p>
       </div>
     </div>
   </section>
@@ -456,34 +458,34 @@
     slider.value = Math.round(t * 1000);
     slider.style.setProperty('--p', pct + '%');
     percent.textContent = pct + '%';
-    stageName.textContent = t < 0.02 ? '平面图' : (t > 0.985 ? '等距像素画' : '2:1 错开中');
+    stageName.textContent = t < 0.02 ? 'Flat drawing' : (t > 0.985 ? 'Isometric pixel art' : 'Shearing 2:1');
     render(t);
   }
 
   slider.addEventListener('input', () => {
     cancelAnimationFrame(raf);
-    play.textContent = '播放折叠';
+    play.textContent = 'Play fold';
     sync(+slider.value / 1000);
   });
 
   play.addEventListener('click', () => {
     cancelAnimationFrame(raf);
     const t0 = performance.now(), dur = 1800;
-    play.textContent = '折叠中…';
+    play.textContent = 'Folding…';
     sync(0);
     const step = (now) => {
       const p = Math.min(1, (now - t0) / dur);
       const e = p * p * (3 - 2 * p);
       sync(e);
       if (p < 1) raf = requestAnimationFrame(step);
-      else play.textContent = '播放折叠';
+      else play.textContent = 'Play fold';
     };
     raf = requestAnimationFrame(step);
   });
 
   reset.addEventListener('click', () => {
     cancelAnimationFrame(raf);
-    play.textContent = '播放折叠';
+    play.textContent = 'Play fold';
     sync(0);
   });
 
