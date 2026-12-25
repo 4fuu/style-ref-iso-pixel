@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iso Soda — 等距像素研究</title>
+<meta name="description" content="先画一张平面像素图，再按 2:1 像素比例沿对角线错开，得到等距像素画。拖动滑块看全过程。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%2317121d'/%3E%3Crect x='1' y='3' width='6' height='4' fill='%23c43c56'/%3E%3Crect x='2' y='1' width='4' height='2' fill='%23e87588'/%3E%3Crect x='2' y='4' width='2' height='1' fill='%237fe0de'/%3E%3Crect x='5' y='4' width='1' height='2' fill='%23f5c04c'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #17121d;
+    --bg-deep: #0f0b14;
+    --panel: #211a2b;
+    --line: rgba(244, 232, 214, 0.14);
+    --ink: #f4e8d6;
+    --muted: #b4a6b6;
+    --pink: #e87588;
+    --red: #c43c56;
+    --cyan: #7fe0de;
+    --gold: #f5c04c;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    --sans: "Avenir Next", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1000px 560px at 82% -8%, rgba(232, 117, 136, 0.16), transparent 62%),
+      radial-gradient(760px 480px at -10% 42%, rgba(127, 224, 222, 0.08), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { width: min(1120px, 100% - 48px); margin: 0 auto; }
+
+  header.site { padding: 26px 0; }
+  header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 11px; font: 700 13px/1 var(--mono); letter-spacing: 0.18em; color: var(--ink); }
+  .brand .cube { width: 14px; height: 14px; background: var(--pink); box-shadow: 4px -4px 0 var(--gold), -4px 4px 0 var(--red); transform: translate(2px, 2px); }
+  nav.site { display: flex; gap: 22px; font: 600 12px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+  nav.site a { color: var(--muted); }
+  nav.site a:hover { color: var(--ink); text-decoration: none; }
+
+  .hero { padding: 22px 0 54px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: clamp(28px, 5vw, 68px); align-items: center; }
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow: 8px 8px 0 var(--bg-deep), 0 30px 70px rgba(0, 0, 0, 0.38);
+  }
+  .stage-frame { display: flex; justify-content: center; border-radius: 12px; overflow: hidden; background: #101018; line-height: 0; }
+  #view { display: block; width: min(100%, 500px); height: auto; image-rendering: pixelated; }
+  .stage-hint { display: flex; justify-content: space-between; gap: 12px; padding: 11px 6px 1px; font: 500 11px/1.4 var(--mono); color: var(--muted); letter-spacing: 0.04em; }
+
+  .eyebrow { margin: 0 0 18px; font: 600 11px/1 var(--mono); letter-spacing: 0.2em; color: var(--cyan); text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(54px, 7.4vw, 92px); line-height: 0.92; letter-spacing: -0.055em; font-weight: 800; }
+  h1 span { color: var(--pink); }
+  .lede { max-width: 33em; margin: 26px 0 0; font-size: 17px; color: #d9ced9; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+  .chips li { padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 11px/1 var(--mono); color: var(--muted); letter-spacing: 0.03em; }
+
+  .controls { margin-top: 30px; padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 16px; background: rgba(244, 232, 214, 0.045); }
+  .readout { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .readout strong { font: 600 13px/1 var(--mono); letter-spacing: 0.05em; }
+  .readout span { font: 600 22px/1 var(--mono); color: var(--pink); font-variant-numeric: tabular-nums; }
+  .range { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--pink) 0 var(--p, 0%), #3b3047 var(--p, 0%) 100%); outline: none; cursor: pointer; }
+  .range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 7px; background: var(--ink); border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--pink), 0 4px 0 rgba(0, 0, 0, 0.35); cursor: grab; }
+  .range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 7px; background: var(--ink); border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--pink), 0 4px 0 rgba(0, 0, 0, 0.35); cursor: grab; }
+  .range:focus-visible { box-shadow: 0 0 0 4px rgba(127, 224, 222, 0.35); }
+  .ticks { display: flex; justify-content: space-between; margin-top: 10px; font: 500 11px/1 var(--mono); color: var(--muted); }
+  .btns { display: flex; gap: 10px; margin-top: 18px; }
+  button { font: 700 12px/1 var(--mono); letter-spacing: 0.06em; padding: 13px 16px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease; }
+  button:active { transform: translateY(2px); }
+  button.primary { background: var(--pink); color: #1c1016; box-shadow: 0 4px 0 #9c4054; }
+  button.primary:hover { background: #f18a9c; }
+  button.primary:active { box-shadow: 0 2px 0 #9c4054; }
+  button.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+  button.ghost:hover { border-color: rgba(244, 232, 214, 0.4); background: rgba(244, 232, 214, 0.06); }
+  button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  section { padding: 30px 0; }
+  .rule { height: 1px; background: var(--line); }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+  .section-head h2 { margin: 0; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.03em; }
+  .section-head p { margin: 0; font: 500 11px/1.4 var(--mono); color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .steps article { padding: 22px 22px 24px; border: 1px solid var(--line); border-radius: 16px; background: rgba(33, 26, 43, 0.72); }
+  .steps article b { display: block; margin-bottom: 34px; font: 700 12px/1 var(--mono); letter-spacing: 0.12em; color: var(--pink); }
+  .steps article h3 { margin: 0 0 10px; font-size: 20px; letter-spacing: -0.02em; }
+  .steps article p { margin: 0; color: var(--muted); font-size: 14px; }
+  .steps article:nth-child(2) b { color: var(--gold); }
+  .steps article:nth-child(3) b { color: var(--cyan); }
+
+  .note-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: clamp(24px, 5vw, 64px); align-items: start; }
+  .note-grid h2 { margin: 0; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.1; letter-spacing: -0.04em; }
+  .note-copy p { margin: 0 0 14px; color: #cfc3cf; }
+  .formula { display: inline-block; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-deep); font: 600 13px/1.4 var(--mono); color: var(--cyan); }
+  .note-copy .fine { color: var(--muted); font-size: 13px; }
+
+  footer.site { margin-top: 34px; padding: 26px 0 40px; border-top: 1px solid var(--line); }
+  footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; font: 500 11px/1.5 var(--mono); color: var(--muted); letter-spacing: 0.04em; }
+  footer.site a { color: var(--muted); }
+  footer.site a:hover { color: var(--ink); }
+
+  @media (max-width: 880px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .stage-card { max-width: 520px; }
+    .note-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { width: min(1120px, 100% - 28px); }
+    header.site { padding: 18px 0; }
+    nav.site { gap: 14px; }
+    .hero { padding-top: 8px; }
+    .steps { grid-template-columns: 1fr; }
+    .steps article b { margin-bottom: 16px; }
+    .section-head { display: block; }
+    .section-head p { margin-top: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="brand"><span class="cube" aria-hidden="true"></span>ISO SODA</div>
+    <nav class="site" aria-label="页面导航">
+      <a href="#steps">三步</a>
+      <a href="#how">原理</a>
+      <a href="./STYLE.md">STYLE.md</a>
+      <a href="https://github.com/4fuu/style-ref-iso-pixel">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="title">
+    <div class="wrap hero-grid">
+      <div class="stage-card">
+        <div class="stage-frame">
+          <canvas id="view" width="500" height="620" role="img" aria-label="一台像素汽水贩卖机，随滑块从平面图按 2:1 错开成等距立体图"></canvas>
+        </div>
+        <div class="stage-hint"><span>22 × 28 平面像素 · 深度 10</span><span>2:1 ISOMETRIC</span></div>
+      </div>
+
+      <div class="hero-copy">
+        <p class="eyebrow">Style-ref · Pixel study</p>
+        <h1 id="title">Iso <span>Soda</span></h1>
+        <p class="lede">先画一张平面的像素图，再把图像按 2:1 像素比例沿对角线错开。正面往下、侧面向右上折起，顶面从一条线展开，平面就立体了。</p>
+        <ul class="chips" aria-label="作品信息">
+          <li>22 × 28 平面像素</li>
+          <li>每 2 像素错开 1 像素</li>
+          <li>原创建模</li>
+        </ul>
+
+        <div class="controls" aria-label="错开进度控制">
+          <div class="readout"><strong id="stageName">平面图</strong><span id="percent">0%</span></div>
+          <input id="slider" class="range" type="range" min="0" max="1000" value="0" step="1" aria-label="2:1 错开进度">
+          <div class="ticks" aria-hidden="true"><span>平面</span><span>2:1 错开</span><span>等距</span></div>
+          <div class="btns">
+            <button id="play" class="primary" type="button">播放折叠</button>
+            <button id="reset" class="ghost" type="button">回到平面</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap"><div class="rule"></div></div>
+
+  <section id="steps">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>三步折叠</h2>
+        <p>Flat → 2:1 shear → isometric</p>
+      </div>
+      <div class="steps">
+        <article>
+          <b>01</b>
+          <h3>先画平面图</h3>
+          <p>正面画一块 22 × 28 的矩形：招牌、货架、取物口都在同一平面上；右侧留出 10 像素宽的暗面。</p>
+        </article>
+        <article>
+          <b>02</b>
+          <h3>按 2:1 错开</h3>
+          <p>每向右 2 像素，正面下移 1 像素，侧面反而上移 1 像素。两条斜线方向相反，正好围出等距的夹角。</p>
+        </article>
+        <article>
+          <b>03</b>
+          <h3>补全立体感</h3>
+          <p>顶面从顶边抬起来，正面、侧面、顶面分好明暗；再加一圈描边、木地板和右下投影。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap note-grid">
+      <h2>为什么是 2:1</h2>
+      <div class="note-copy">
+        <p>等距像素画的斜边不是 45°，而是横向 2 像素、纵向 1 像素。正面的每一列按 <span class="formula">y += x / 2</span> 下移，侧面的每一列按反方向折上去，顶面则同时接受两个方向的斜切。</p>
+        <p>有一个细节很容易踩坑：斜切要在屏幕像素粒度上做。如果先按大颗粒的“美术像素”上移整列，文字和货架会被扯成大台阶，还会漏出像素洞。逐屏幕像素错开 1 像素，边缘才会是平滑细密的 2:1 阶梯。</p>
+        <p class="fine">完整配色、参数和上手清单见 <a href="./STYLE.md">STYLE.md</a>。原视频技巧来自抖音<a href="https://v.douyin.com/7k7UQFSLses/">「若是叶睦降临」的老像素画技巧</a>，本页的贩卖机、代码与媒体均为原创。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Iso Soda · 2026 · Art &amp; code under MITNC-1.0</span>
+    <span><a href="https://github.com/4fuu/style-ref-iso-pixel">github.com/4fuu/style-ref-iso-pixel</a></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const S = 12, W = 22, H = 28, D = 10;
+  const Wf = W * S, Hf = H * S, Ws = D * S, Hs = H * S;
+  const XF = 55, YF = 90, CW = 500, CH = 620;
+  const OUTLINE = '#17111a';
+
+  const PAL = {
+    r: '#e87588', R: '#c43c56', d: '#8e2740', D: '#581a2c',
+    C: '#f4e8d6', c: '#cdb5a1', K: '#1c1420', G: '#241a2b', g: '#3e2e4a',
+    Y: '#f5c04c', O: '#f08a35', B: '#4d9bf0', b: '#8fd6ff',
+    P: '#9a6fe0', p: '#f58aa8', N: '#58bd68', n: '#9ae59a',
+    M: '#b9b2bf', m: '#716a7c', S: '#7fe0de', W: '#fff7ea'
+  };
+  const GLYPH = {
+    S: ['111', '100', '111', '001', '111'],
+    O: ['111', '101', '101', '101', '111'],
+    D: ['110', '101', '101', '101', '110'],
+    A: ['010', '101', '111', '101', '101']
+  };
+
+  const grid = (w, h, fill) => Array.from({ length: h }, () => Array(w).fill(fill));
+  const rect = (g, x0, y0, x1, y1, ch) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (x >= 0 && x < g[0].length && y >= 0 && y < g.length) g[y][x] = ch;
+    }
+  };
+
+  function frontSprite() {
+    const g = grid(W, H, 'R');
+    for (let y = 0; y < H; y++) { g[y][0] = 'r'; g[y][W - 1] = 'd'; }
+    rect(g, 0, 0, W - 1, 0, 'r');
+    rect(g, 0, H - 1, W - 1, H - 1, 'D');
+    rect(g, 2, 2, 19, 8, 'C');
+    rect(g, 2, 8, 19, 8, 'c');
+    [...'SODA'].forEach((ch, i) => {
+      GLYPH[ch].forEach((row, ry) => [...row].forEach((v, rx) => {
+        if (v === '1') g[3 + ry][4 + i * 4 + rx] = ['B', 'O', 'N', 'P'][i];
+      }));
+    });
+    rect(g, 2, 10, 15, 18, 'G');
+    const cans = [
+      [['b', 'B'], ['Y', 'O'], ['p', 'P'], ['b', 'B']],
+      [['Y', 'O'], ['n', 'N'], ['p', 'P'], ['b', 'B']],
+      [['n', 'N'], ['Y', 'O'], ['b', 'B'], ['p', 'P']]
+    ];
+    for (let row = 0; row < 3; row++) {
+      const top = 10 + row * 3;
+      [3, 6, 9, 12].forEach((cx, i) => {
+        const [lt, mn] = cans[row][i];
+        g[top][cx] = lt; g[top][cx + 1] = lt;
+        g[top + 1][cx] = lt; g[top + 1][cx + 1] = mn;
+      });
+      rect(g, 2, top + 2, 15, top + 2, 'g');
+      g[top + 2][2] = 'm'; g[top + 2][15] = 'm';
+    }
+    const ctrl = { 10: 'SSS', 11: 'SSS', 13: 'YNY', 14: 'OOO', 15: 'MMM', 16: 'MKM', 17: 'MMM', 18: 'mmm' };
+    for (const [y, row] of Object.entries(ctrl)) [...row].forEach((ch, i) => { g[+y][17 + i] = ch; });
+    rect(g, 4, 20, 15, 21, 'K');
+    rect(g, 4, 22, 15, 22, 'm');
+    for (const y of [24, 25]) for (let x = 5; x < 17; x++) g[y][x] = ((x + y) % 2 === 0) ? 'd' : 'R';
+    rect(g, 0, 26, W - 1, 26, 'R');
+    return g;
+  }
+
+  function sideSprite() {
+    const g = grid(D, H, 'd');
+    for (let y = 0; y < H; y++) { g[y][0] = 'D'; g[y][D - 1] = 'R'; }
+    rect(g, 0, 0, D - 1, 0, 'r');
+    rect(g, 0, H - 1, D - 1, H - 1, 'D');
+    rect(g, 2, 5, 7, 21, 'D');
+    rect(g, 3, 6, 7, 20, 'd');
+    rect(g, 3, 6, 7, 6, 'r');
+    for (const y of [9, 12, 15]) rect(g, 3, y, 6, y, 'D');
+    return g;
+  }
+
+  function topSprite() {
+    const g = grid(W, D, 'r');
+    rect(g, 2, 2, W - 3, D - 3, 'R');
+    rect(g, 3, 3, W - 4, 3, 'r');
+    rect(g, 5, 5, 10, 5, 'W');
+    rect(g, 12, 5, 14, 5, 'c');
+    return g;
+  }
+
+  function spriteCanvas(g, w, h) {
+    const c = document.createElement('canvas');
+    c.width = w * S; c.height = h * S;
+    const ctx = c.getContext('2d');
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      ctx.fillStyle = PAL[g[y][x]];
+      ctx.fillRect(x * S, y * S, S, S);
+    }
+    return c;
+  }
+
+  const FRONT = spriteCanvas(frontSprite(), W, H);
+  const SIDE = spriteCanvas(sideSprite(), D, H);
+  const TOP_SPRITE = topSprite();
+  const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const TOP_RGB = TOP_SPRITE.map((row) => row.map((ch) => hexRgb(PAL[ch])));
+  const topLayer = document.createElement('canvas'); topLayer.width = CW; topLayer.height = CH;
+  const topCtx = topLayer.getContext('2d');
+  const topImage = topCtx.createImageData(CW, CH);
+
+  const mod = (n, m) => ((n % m) + m) % m;
+  function checkerCanvas() {
+    const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+    const ctx = c.getContext('2d'), id = ctx.createImageData(CW, CH), T = 48;
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+      const v = (((x / T) | 0) + ((y / T) | 0)) % 2 === 0 ? 193 : 128;
+      const i = (y * CW + x) * 4;
+      id.data[i] = v; id.data[i + 1] = v; id.data[i + 2] = v; id.data[i + 3] = 255;
+    }
+    ctx.putImageData(id, 0, 0);
+    return c;
+  }
+
+  function floorCanvas() {
+    const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+    const ctx = c.getContext('2d'), id = ctx.createImageData(CW, CH), T = 48;
+    const A = [193, 142, 92], B = [176, 124, 77], SEAM = [152, 101, 58];
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+      const c1 = 2 * y - x, c2 = 2 * y + x;
+      const seam = mod(c1, T) < 2 || mod(c2, T) < 2;
+      const idx = (((c1 / T) | 0) + ((c2 / T) | 0)) & 1;
+      const col = seam ? SEAM : (idx ? B : A);
+      const i = (y * CW + x) * 4;
+      id.data[i] = col[0]; id.data[i + 1] = col[1]; id.data[i + 2] = col[2]; id.data[i + 3] = 255;
+    }
+    ctx.putImageData(id, 0, 0);
+    const base = [
+      [XF, YF + Hf - 1],
+      [XF + Wf - 1, YF + Hf - 1 + Math.floor((Wf - 1) / 2)],
+      [XF + Wf + Ws - 1, YF + Hf - 1 + Math.floor((Wf - 1) / 2) - Math.floor((Ws - 1) / 2)],
+      [XF + Ws - 1, YF + Hf - 1 - Math.floor((Ws - 1) / 2)]
+    ];
+    ctx.beginPath();
+    base.forEach(([x, y], i) => {
+      const px = x + 50, py = y + 26;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(28, 13, 7, 0.42)';
+    ctx.fill();
+    return c;
+  }
+
+  const CHECKER = checkerCanvas();
+  const FLOOR = floorCanvas();
+  const faces = document.createElement('canvas'); faces.width = CW; faces.height = CH;
+  const fctx = faces.getContext('2d');
+  const sil = document.createElement('canvas'); sil.width = CW; sil.height = CH;
+  const sctx = sil.getContext('2d');
+  const view = document.getElementById('view');
+  const vctx = view.getContext('2d');
+  const OFFSETS = [];
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    if ((dx || dy) && dx * dx + dy * dy <= 16) OFFSETS.push([dx, dy]);
+  }
+
+  function render(t) {
+    const onFloor = t > 0.985;
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.imageSmoothingEnabled = false;
+    vctx.drawImage(onFloor ? FLOOR : CHECKER, 0, 0);
+
+    fctx.clearRect(0, 0, CW, CH);
+    fctx.imageSmoothingEnabled = false;
+    if (t >= 0.12) {
+      const d = topImage.data;
+      d.fill(0);
+      const yMin = Math.max(0, Math.floor(YF - t * Ws / 2 - 1));
+      const yMax = Math.min(CH - 1, Math.ceil(YF + t * (Wf - 1) / 2 + 1));
+      const xMin = XF, xMax = Math.min(CW - 1, XF + Wf + Ws - 1);
+      for (let y = yMin; y <= yMax; y++) {
+        const py = y + 0.5 - YF;
+        for (let x = xMin; x <= xMax; x++) {
+          const px = x + 0.5 - XF;
+          const u = px / 2 + py / t;
+          const z = px / 2 - py / t;
+          if (u < 0 || z < 0 || u >= Wf || z >= Ws) continue;
+          const col = TOP_RGB[(z / S) | 0][(u / S) | 0];
+          const i = (y * CW + x) * 4;
+          d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+        }
+      }
+      topCtx.putImageData(topImage, 0, 0);
+      fctx.drawImage(topLayer, 0, 0);
+    }
+    for (let k = 0; k < Ws; k++) {
+      const dy = Math.round(t * ((Wf - 1) / 2 - k / 2));
+      fctx.drawImage(SIDE, k, 0, 1, Hs, XF + Wf + k, YF + dy, 1, Hs);
+    }
+    for (let u = 0; u < Wf; u++) {
+      const dy = Math.round(t * u / 2);
+      fctx.drawImage(FRONT, u, 0, 1, Hf, XF + u, YF + dy, 1, Hf);
+    }
+
+    sctx.clearRect(0, 0, CW, CH);
+    sctx.globalCompositeOperation = 'source-over';
+    sctx.drawImage(faces, 0, 0);
+    sctx.globalCompositeOperation = 'source-in';
+    sctx.fillStyle = OUTLINE;
+    sctx.fillRect(0, 0, CW, CH);
+    sctx.globalCompositeOperation = 'source-over';
+
+    for (const [dx, dy] of OFFSETS) vctx.drawImage(sil, dx, dy);
+    vctx.drawImage(faces, 0, 0);
+
+    if (t < 0.02) {
+      vctx.fillStyle = '#faf8f2';
+      const x = XF + Wf - 1;
+      for (let y = YF; y < YF + Hf; y++) {
+        if (((y / 14) | 0) % 2 === 0) vctx.fillRect(x, y, 2, 1);
+      }
+    }
+  }
+
+  const slider = document.getElementById('slider');
+  const stageName = document.getElementById('stageName');
+  const percent = document.getElementById('percent');
+  const play = document.getElementById('play');
+  const reset = document.getElementById('reset');
+  let raf = 0;
+
+  function sync(t) {
+    const pct = Math.round(t * 100);
+    slider.value = Math.round(t * 1000);
+    slider.style.setProperty('--p', pct + '%');
+    percent.textContent = pct + '%';
+    stageName.textContent = t < 0.02 ? '平面图' : (t > 0.985 ? '等距像素画' : '2:1 错开中');
+    render(t);
+  }
+
+  slider.addEventListener('input', () => {
+    cancelAnimationFrame(raf);
+    play.textContent = '播放折叠';
+    sync(+slider.value / 1000);
+  });
+
+  play.addEventListener('click', () => {
+    cancelAnimationFrame(raf);
+    const t0 = performance.now(), dur = 1800;
+    play.textContent = '折叠中…';
+    sync(0);
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const e = p * p * (3 - 2 * p);
+      sync(e);
+      if (p < 1) raf = requestAnimationFrame(step);
+      else play.textContent = '播放折叠';
+    };
+    raf = requestAnimationFrame(step);
+  });
+
+  reset.addEventListener('click', () => {
+    cancelAnimationFrame(raf);
+    play.textContent = '播放折叠';
+    sync(0);
+  });
+
+  sync(0);
+})();
+</script>
+</body>
+</html>
